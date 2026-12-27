@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "icons": "node scripts/make-icons.mjs",
     "sync": "vite build && cap sync android",
-    "apk": "node scripts/build-apk.mjs"
+    "apk": "node scripts/build-apk.mjs",
+    "release": "node scripts/publish-release.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.2.1",

@@ -1,0 +1,25 @@
+# Pushing a tag such as v2.1.0 publishes release/EduClock-2.1.0.apk as that release.
+# Installed apps look at the latest release, so this is what triggers their update popup.
+name: Release APK
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish the APK for this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          apk="release/EduClock-$version.apk"
+          notes="release/notes-$version.md"
+          test -f "$apk" || { echo "::error::$apk is not in the repository"; exit 1; }
+          test -f "$notes" || { echo "::error::$notes is not in the repository"; exit 1; }
+          test "$(node -p "require('./package.json').version")" = "$version" || { echo "::error::tag and package.json version differ"; exit 1; }
+          gh release create "$TAG" "$apk" --title "EduClock $version" --notes-file "$notes" --latest --verify-tag

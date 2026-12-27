@@ -1,0 +1,4 @@
+- Smooth slide between tabs
+- Bottom bar no longer jumps
+- Teacher changes and cancelled classes now show in the app
+- New iPhone-style glass design

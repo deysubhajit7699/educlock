@@ -57,15 +57,17 @@ Create it with a README (a release needs at least one commit). To use another re
 
 ## Publish an update
 
-1. Raise `version` in `package.json`, for example `2.0.0` to `2.0.1`.
-2. Run `npm run apk`.
-3. On GitHub, open the repo, then Releases, then **Draft a new release**.
-4. Set the tag to `v2.0.1`, attach `release/EduClock-2.0.1.apk`, and write the release
-   notes (the popup shows them).
-5. Publish it as a normal release, not a draft or pre-release.
+1. Raise `version` in `package.json`, for example `2.1.0` to `2.1.1`.
+2. Write what changed in `release/notes-2.1.1.md`. The update popup shows it.
+3. Run `npm run release`.
 
-Installed apps then show the update popup. Android may ask the user to allow installs from
-EduClock the first time, and Google Play Protect may offer to scan the new APK.
+That builds the signed APK, pushes it with the code, and tags it. The workflow in
+`.github/workflows/release.yml` then creates the GitHub release. Do not add the APK to an older
+release by hand: apps decide whether there is an update from the release's tag.
+
+Installed apps show the update popup when opened, and **Check for updates** in Settings does the
+same on demand. Android may ask the user to allow installs from EduClock the first time, and
+Google Play Protect may offer to scan the new APK.
 
 ## Where the built-in data lives
 
