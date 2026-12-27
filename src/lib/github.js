@@ -9,12 +9,18 @@ export const setKey = (value) => (value ? localStorage.setItem(KEY, value.trim()
 
 const reason = (status) =>
   status === 401
-    ? 'GitHub did not accept the key. It may be mistyped or expired.'
+    ? 'GitHub did not accept the key. It may be mistyped or expired. Remove it below and paste it again.'
     : status === 403 || status === 404
       ? `This key cannot write to ${UPDATE_REPO}. It needs Contents: Read and write.`
       : status === 409 || status === 422
         ? 'The file changed at the same moment. Please try again.'
         : `GitHub answered with error ${status}.`
+
+/** The message above, plus GitHub's own words when it gives some. */
+async function failure(res) {
+  const said = await res.json().then((body) => body.message).catch(() => '')
+  return new Error(said ? `${reason(res.status)} (GitHub: ${said})` : reason(res.status))
+}
 
 function base64(text) {
   let binary = ''
@@ -28,7 +34,7 @@ export async function putFile(path, text) {
   let res
   try {
     const old = await fetch(url, { headers, cache: 'no-store' })
-    if (!old.ok && old.status !== 404) throw new Error(reason(old.status))
+    if (!old.ok && old.status !== 404) throw await failure(old)
     const sha = old.ok ? (await old.json()).sha : undefined
     res = await fetch(url, {
       method: 'PUT',
@@ -38,5 +44,5 @@ export async function putFile(path, text) {
   } catch (e) {
     throw e instanceof TypeError ? new Error('No internet connection.') : e
   }
-  if (!res.ok) throw new Error(reason(res.status))
+  if (!res.ok) throw await failure(res)
 }

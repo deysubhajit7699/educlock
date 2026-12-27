@@ -1,7 +1,7 @@
 {
   "name": "educlock",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.1.1",
   "type": "module",
   "description": "EduClock — class routine app for BCA 1st Semester, Dr. B.C. Roy Academy of Professional Courses",
   "scripts": {

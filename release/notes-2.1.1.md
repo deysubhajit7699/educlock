@@ -1,0 +1,1 @@
+- Publish to all students now says what is missing instead of doing nothing

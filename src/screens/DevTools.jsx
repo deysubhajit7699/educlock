@@ -81,7 +81,18 @@ function Publish() {
   const [json, setJson] = useState('')
   const draft = hasDraft()
 
+  function saveKey() {
+    setKey(typed)
+    setKeyState(typed.trim())
+    setTyped('')
+  }
+
+  // The button always answers: a greyed-out one gave no clue what was missing.
   async function publish() {
+    setSure(false)
+    if (!draft) return setStatus({ error: 'Nothing to publish yet. Change something from the list below, tap Save, then come back.' })
+    if (!key && !typed.trim()) return setStatus({ error: 'Add your publishing key first: paste it in the box below, then tap Publish again.' })
+    if (!key) saveKey()
     setBusy(true)
     setStatus({})
     const data = publishable()
@@ -112,7 +123,7 @@ function Publish() {
       <p className="form__status">
         {draft ? `Not yet sent to students: ${changedSections().map((s) => SECTION_NAMES[s]).join(', ')}` : 'Nothing waiting to be published.'}
       </p>
-      <button className="button" disabled={!draft || !key || busy} onClick={publish}>
+      <button className="button" disabled={busy} onClick={publish}>
         {busy ? 'Publishing…' : 'Publish to all students'}
       </button>
       {draft && (
@@ -154,9 +165,8 @@ function Publish() {
             className="button button--outline"
             disabled={!typed.trim()}
             onClick={() => {
-              setKey(typed)
-              setKeyState(typed.trim())
-              setTyped('')
+              saveKey()
+              setStatus({})
             }}
           >
             Save key on this phone
