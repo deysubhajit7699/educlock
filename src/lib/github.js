@@ -1,0 +1,42 @@
+/* Publishing from the app: writes a file to the update repo with a key the
+   developer pastes in once. The key stays on that phone and is not in the APK. */
+import { GITHUB_API, UPDATE_REPO } from '../config.js'
+
+const KEY = 'educlock-gh-token'
+
+export const getKey = () => localStorage.getItem(KEY) ?? ''
+export const setKey = (value) => (value ? localStorage.setItem(KEY, value.trim()) : localStorage.removeItem(KEY))
+
+const reason = (status) =>
+  status === 401
+    ? 'GitHub did not accept the key. It may be mistyped or expired.'
+    : status === 403 || status === 404
+      ? `This key cannot write to ${UPDATE_REPO}. It needs Contents: Read and write.`
+      : status === 409 || status === 422
+        ? 'The file changed at the same moment. Please try again.'
+        : `GitHub answered with error ${status}.`
+
+function base64(text) {
+  let binary = ''
+  for (const byte of new TextEncoder().encode(text)) binary += String.fromCharCode(byte)
+  return btoa(binary)
+}
+
+export async function putFile(path, text) {
+  const url = `${GITHUB_API}/repos/${UPDATE_REPO}/contents/${path}`
+  const headers = { Authorization: `Bearer ${getKey()}`, Accept: 'application/vnd.github+json' }
+  let res
+  try {
+    const old = await fetch(url, { headers, cache: 'no-store' })
+    if (!old.ok && old.status !== 404) throw new Error(reason(old.status))
+    const sha = old.ok ? (await old.json()).sha : undefined
+    res = await fetch(url, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify({ message: `Update ${path} from EduClock`, content: base64(text), sha }),
+    })
+  } catch (e) {
+    throw e instanceof TypeError ? new Error('No internet connection.') : e
+  }
+  if (!res.ok) throw new Error(reason(res.status))
+}

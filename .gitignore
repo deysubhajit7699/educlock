@@ -1,0 +1,16 @@
+node_modules
+dist
+.DS_Store
+*.local
+
+# signing key — back it up somewhere safe, never publish it
+*.jks
+keystore.properties
+
+# built APKs
+release/
+
+# design documents and local tool settings, not part of the code
+Guide/
+*.pdf
+.claude/
