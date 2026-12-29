@@ -68,7 +68,7 @@ const fieldsFor = (slot, types) => (v) => {
   return out
 }
 
-/** The six periods of a day, one row per block. */
+/** The periods of a day, one row per block. */
 function Periods({ blocks, onPick }) {
   return (
     <div className="card list">

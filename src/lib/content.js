@@ -31,16 +31,19 @@ export const DEFAULTS = copy({
   projects: J.PROJECTS.map(({ preview, screens, ...text }) => text),
 })
 
+/** The most periods a day can have. */
+export const MAX_PERIODS = 12
+
 /* A damaged file must never break the app: a section with the wrong shape is
    dropped and the bundled one is used. */
 const list = (v, ok) => Array.isArray(v) && v.every((x) => x && typeof x === 'object' && ok(x))
 const str = (...v) => v.every((x) => typeof x === 'string' && x !== '')
 const isBlock = (b) =>
-  Array.isArray(b.slots) && b.slots.length > 0 && b.slots.every((s) => s >= 1 && s <= 6) &&
+  Array.isArray(b.slots) && b.slots.length > 0 && b.slots.every((s) => s >= 1 && s <= MAX_PERIODS) &&
   (b.type === 'break' || (b.type === 'lab' ? list(b.groups, (g) => str(g.group, g.code)) : str(b.code)) && (b.type !== 'tutorial' || str(b.title)))
 const VALID = {
   info: (v) => str(v?.semester, v?.session, v?.college, v?.badge, v?.courseLine),
-  periods: (v) => list(v, (p) => /^\d\d:\d\d$/.test(p.start) && /^\d\d:\d\d$/.test(p.end)) && v.length === 6,
+  periods: (v) => list(v, (p) => /^\d\d:\d\d$/.test(p.start) && /^\d\d:\d\d$/.test(p.end)) && v.length >= 1 && v.length <= MAX_PERIODS,
   papers: (v) => list(v, (p) => str(p.code, p.name)),
   faculty: (v) => list(v, (f) => str(f.code, f.name)),
   routine: (v) => Object.keys(DEFAULTS.routine).every((d) => ['A', 'B'].every((s) => list(v?.[d]?.[s], isBlock))),
@@ -53,6 +56,16 @@ const VALID = {
 }
 
 export const webLink = (href) => (/^(https:\/\/|mailto:)/.test(href ?? '') ? href : '')
+
+/* A class in a period that no longer exists would have no time, so drop it. */
+function fitPeriods(content) {
+  const fits = (slots) => slots.every((s) => s <= content.periods.length)
+  const routine = Object.fromEntries(
+    Object.entries(content.routine).map(([day, { A, B }]) => [day, { A: A.filter((b) => fits(b.slots)), B: B.filter((b) => fits(b.slots)) }])
+  )
+  const overrides = content.overrides.filter((o) => fits(o.cancelled ? [o.slot] : o.block.slots))
+  return { ...content, routine, overrides }
+}
 
 function clean(data) {
   const out = {}
@@ -86,7 +99,7 @@ let version = 0
 const listeners = new Set()
 
 function apply() {
-  current = { ...DEFAULTS, ...(draft ?? published) }
+  current = fitPeriods({ ...DEFAULTS, ...(draft ?? published) })
   const links = current.links.map((l) => ({ ...l, href: webLink(l.href) })).filter((l) => l.href)
   const profile = { ...current.profile, github: webLink(current.profile.github), email: current.profile.email || null }
   R.setRoutine(current)

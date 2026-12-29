@@ -7,6 +7,7 @@ const SALT = '1f8aab218bb16f813ddb1d239a06d99d'
 const HASH = 'fa9538a1ba076c5163aec02ba3f4ec7701a3d4fa241b7369037c29c8676f953d'
 
 const SESSION = 'educlock-dev'
+const PHONE = 'educlock-dev-phone'
 const TRIES = 'educlock-dev-tries'
 const LOCK = 'educlock-dev-locked-until'
 
@@ -17,9 +18,15 @@ const toHex = (buffer) => Array.from(new Uint8Array(buffer), (b) => b.toString(1
 const tenDigits = (phone) => phone.replace(/\D/g, '').slice(-10)
 
 /** Stays signed in until Log out or the app is closed. */
-export const isDeveloper = () => sessionStorage.getItem(SESSION) === 'yes'
+export const isDeveloper = () => sessionStorage.getItem(SESSION) === 'yes' && !!sessionStorage.getItem(PHONE)
 
-export const logOut = () => sessionStorage.removeItem(SESSION)
+export const logOut = () => {
+  sessionStorage.removeItem(SESSION)
+  sessionStorage.removeItem(PHONE)
+}
+
+/** Asks for the code again, for the signed-in number. Same lock as the login. */
+export const checkCode = (code) => logIn(sessionStorage.getItem(PHONE) ?? '', code)
 
 export const secondsLocked = () => Math.max(0, Math.ceil((Number(localStorage.getItem(LOCK) ?? 0) - Date.now()) / 1000))
 
@@ -31,6 +38,7 @@ export async function logIn(phone, code) {
   if (toHex(derived) === HASH) {
     localStorage.removeItem(TRIES)
     sessionStorage.setItem(SESSION, 'yes')
+    sessionStorage.setItem(PHONE, tenDigits(phone))
     return true
   }
   const tries = Number(localStorage.getItem(TRIES) ?? 0) + 1

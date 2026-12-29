@@ -5,6 +5,7 @@ import { changedSections, discardDraft, hasDraft, markPublished, publishable, us
 import { getKey, putFile, setKey } from '../lib/github.js'
 import { go } from '../lib/hooks.js'
 import { ListRow } from '../components/ui.jsx'
+import { useSecretCode } from '../components/SecretCode.jsx'
 import { DateEditor, WeeklyEditor } from './panel/Timetable.jsx'
 import { Announcement, Faculty, Holidays, Info, Journey, Papers, Profile, Projects, Times } from './panel/pages.jsx'
 
@@ -14,7 +15,7 @@ const PAGES = [
   ['faculty', 'Teachers', 'Names used everywhere in the app', 'people', Faculty],
   ['papers', 'Papers', 'Codes and names', 'book', Papers],
   ['holidays', 'Holidays', 'Days the college is closed', 'gift', Holidays],
-  ['times', 'Class times', 'When each period starts and ends', 'clock', Times],
+  ['times', 'Class times', 'Period times, and add more periods', 'clock', Times],
   ['info', 'Semester details', 'Semester, session, college', 'cap', Info],
   ['announce', 'Announcement', 'A popup for every student', 'download', Announcement],
   ['profile', 'About you', 'Profile and links', 'person', Profile],
@@ -80,6 +81,7 @@ function Publish() {
   const [sure, setSure] = useState(false)
   const [json, setJson] = useState('')
   const draft = hasDraft()
+  const secret = useSecretCode()
 
   function saveKey() {
     setKey(typed)
@@ -92,9 +94,14 @@ function Publish() {
     setSure(false)
     if (!draft) return setStatus({ error: 'Nothing to publish yet. Change something from the list below, tap Save, then come back.' })
     if (!key && !typed.trim()) return setStatus({ error: 'Add your publishing key first: paste it in the box below, then tap Publish again.' })
-    if (!key) saveKey()
     setBusy(true)
     setStatus({})
+    const problem = await secret.refuse()
+    if (problem) {
+      setBusy(false)
+      return setStatus({ error: problem })
+    }
+    if (!key) saveKey()
     const data = publishable()
     try {
       await putFile('data.json', JSON.stringify(data, null, 2))
@@ -123,6 +130,7 @@ function Publish() {
       <p className="form__status">
         {draft ? `Not yet sent to students: ${changedSections().map((s) => SECTION_NAMES[s]).join(', ')}` : 'Nothing waiting to be published.'}
       </p>
+      {draft && secret.field}
       <button className="button" disabled={busy} onClick={publish}>
         {busy ? 'Publishing…' : 'Publish to all students'}
       </button>
@@ -159,7 +167,8 @@ function Publish() {
             <input type="password" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="github_pat_…" />
           </label>
           <p className="form__status">
-            Make it once on GitHub: a fine-grained token for only {UPDATE_REPO}, with Contents set to Read and write.
+            Needed only once. Make a fine-grained token on GitHub for only {UPDATE_REPO}, with Contents set to Read and write.
+            After that, publishing asks just for your secret code.
           </p>
           <button
             className="button button--outline"

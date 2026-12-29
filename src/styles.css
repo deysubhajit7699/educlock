@@ -139,8 +139,8 @@ button.listrow:active, a.listrow:active { opacity: 0.55; }
 /* the outgoing screen while two screens slide */
 .ghost { position: fixed; inset: 0; z-index: 9; overflow: hidden; pointer-events: none; }
 .ghost * { animation: none !important; transition: none !important; }
-.ghost .glass, .is-sliding .glass, .ghost .topbar::before, .is-sliding .topbar::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
-.ghost .topbar::before { background: var(--bg); }
+.ghost .glass, .is-sliding .glass, .ghost .topbar::before, .is-sliding .topbar::before, .is-pulled .topbar::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
+.ghost .topbar::before, .is-pulled .topbar::before { background: var(--bg); }
 .screen {
   max-width: 460px;
   margin: 0 auto;
@@ -212,13 +212,11 @@ button.listrow:active, a.listrow:active { opacity: 0.55; }
   background: var(--track);
   box-shadow: inset 0 0 0 1px var(--glass-edge);
 }
-.segmented__thumb, .tabbar__thumb {
+.segmented__thumb {
   position: absolute;
   border-radius: 99px;
   translate: calc(var(--i) * 100%) 0;
   transition: translate 0.34s cubic-bezier(0.32, 0.72, 0, 1);
-}
-.segmented__thumb {
   top: 3px;
   bottom: 3px;
   left: 3px;
@@ -339,7 +337,7 @@ button.listrow:active, a.listrow:active { opacity: 0.55; }
 .pane { display: flex; flex-direction: column; gap: 10px; animation: from-right 0.22s var(--ease); }
 .pane--back { animation-name: from-left; }
 
-.grid { display: grid; grid-template-columns: 30px repeat(5, minmax(0, 1fr)); grid-template-rows: 26px repeat(6, 64px); gap: 4px; padding: 9px 9px 9px 4px; }
+.grid { display: grid; grid-template-columns: 30px repeat(5, minmax(0, 1fr)); gap: 4px; padding: 9px 9px 9px 4px; }
 .grid__day { text-align: center; font-size: 11.5px; align-self: center; }
 .grid__time { font-size: 10px; color: var(--muted); text-align: right; padding-top: 3px; }
 .cell { display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; background: var(--blue-soft); box-shadow: var(--shine); color: var(--accent); min-width: 0; text-align: center; }
@@ -374,22 +372,61 @@ button.listrow:active, a.listrow:active { opacity: 0.55; }
 .search__clear { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex: none; }
 
 /* ---------- tab bar ---------- */
+/* Only the open tab shows its name. --i (that tab) and --label (width of its
+   name) come from TabBar.jsx */
 .tabbar {
+  --cell: 58px;
+  --gap: 8px;
+  --pad: 7px;
+  --slide: 0.45s cubic-bezier(0.15, 0.75, 0.15, 1);
+  --full: calc(var(--n) * var(--cell) + var(--gap) + var(--label) + 2 * var(--pad) + 2px);
   position: fixed;
   z-index: 10;
-  left: 50%;
-  translate: -50% 0;
+  left: calc(50% - var(--full) / 2);
   bottom: calc(var(--safe-bottom) + 10px);
-  width: min(428px, calc(100% - 28px));
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  padding: 5px;
+  width: var(--full);
+  height: 66px;
+  overflow: hidden;
   border-radius: 99px;
+  transition: left var(--slide), width var(--slide);
 }
-.tabbar__thumb { top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / var(--n)); background: var(--blue-soft); box-shadow: var(--shine); }
-.tabbar button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 0 6px; border-radius: 99px; color: var(--muted); font-size: 11px; font-weight: 650; }
-.tabbar button.is-on { color: var(--accent); }
-.tabbar button:active svg { scale: 0.86; }
+/* the buttons stay centred while the bar closes over them from both sides */
+.tabbar__items { position: absolute; top: 0; left: 50%; translate: -50% 0; display: flex; padding: var(--pad); transition: opacity 0.2s 0.1s; }
+.tabbar__pill {
+  position: absolute;
+  top: var(--pad);
+  bottom: var(--pad);
+  left: var(--pad);
+  width: calc(var(--cell) + var(--gap) + var(--label));
+  border-radius: 99px;
+  background: var(--blue-soft);
+  box-shadow: var(--shine);
+  translate: calc(var(--i) * var(--cell) + var(--pull, 0px)) 0;
+  transition: translate var(--slide), width var(--slide);
+}
+.tabbar[data-drag] .tabbar__pill { transition: none; }
+.tabbar__items button { position: relative; isolation: isolate; display: flex; flex: none; align-items: center; gap: var(--gap); width: var(--cell); height: 50px; padding: 0 18px; overflow: hidden; border-radius: 99px; color: var(--muted); font-size: 15px; font-weight: 650; white-space: nowrap; transition: width var(--slide), color 0.2s; }
+.tabbar__items button.is-on { width: calc(var(--cell) + var(--gap) + var(--label)); color: var(--accent); }
+/* bubble that grows under the tapped button until the pill arrives */
+.tabbar__items button::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 99px; background: var(--blue-soft); opacity: 0; }
+.tabbar__items button.is-on::before { animation: nav-bubble 0.45s ease-out; }
+.tabbar__items svg, .tabbar__items button span { flex: none; }
+.tabbar__items button span { opacity: 0; transition: opacity 0.2s; }
+.tabbar__items button.is-on span { opacity: 1; }
+.tabbar__items svg { fill: currentColor; fill-opacity: 0; transition: fill-opacity 0.2s, scale 0.12s; }
+.tabbar__items button.is-on svg { fill-opacity: 0.28; }
+.tabbar__items button:active svg { scale: 0.86; }
+/* scrolled down: one round button with the icon of the open tab */
+.tabbar__open { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 99px; color: var(--accent); opacity: 0; pointer-events: none; outline-offset: -4px; transition: opacity 0.1s; }
+.tabbar.is-small { left: 16px; width: 66px; }
+.tabbar.is-small .tabbar__items { opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+.tabbar.is-small .tabbar__open { opacity: 1; pointer-events: auto; transition: opacity 0.2s 0.12s; }
+/* sideways movement goes to swipe.js, the browser keeps scrolling and zooming */
+.screen:not(.screen--notabs) { min-height: 100vh; touch-action: pan-y pinch-zoom; }
+@media (max-width: 350px) {
+  .tabbar { --cell: 50px; }
+  .tabbar__items button { padding: 0 14px; }
+}
 
 /* ---------- sheets and popups ---------- */
 .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgba(8, 12, 24, 0.3); animation: fade 0.24s ease; transition: opacity 0.22s ease; }
@@ -513,6 +550,7 @@ button.listrow:active, a.listrow:active { opacity: 0.55; }
 }
 
 @keyframes fade { from { opacity: 0; } }
+@keyframes nav-bubble { 0% { transform: scale(0.3); opacity: 0; } 30% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
 @keyframes rise { from { transform: translateY(100%); } }
 @keyframes pop { from { transform: scale(1.08); opacity: 0; } }
 @keyframes from-right { from { transform: translateX(22px); opacity: 0; } }

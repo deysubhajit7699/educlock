@@ -19,10 +19,12 @@ Settings, then **About the developer**, then **Developer login**. After signing 
 shows **Developer panel**. From there you can change:
 
 - today's (or any date's) teacher or paper, or cancel a class
-- the weekly timetable, class times, teachers, papers, holidays, semester details
+- the weekly timetable, class times (up to 12 periods a day), teachers, papers, holidays,
+  semester details
 - announcements, and the About, Projects and Journey pages
 
-Edits stay on your phone until you press **Publish to all students**. Design, logo and
+Edits stay on your phone until you press **Publish to all students**, which asks for your secret
+code. Design, logo and
 screenshots still need a new app version.
 
 ### One-time: the publishing key

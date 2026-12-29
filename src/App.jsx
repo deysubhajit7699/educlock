@@ -7,7 +7,8 @@ import { canUpdateInApp, findNotice, findUpdate, markNoticeSeen } from './lib/up
 import { dayForDate } from './lib/routine.js'
 import { hasDraft, refreshContent, useContent } from './lib/content.js'
 import { haptic } from './lib/haptics.js'
-import Icon from './components/Icon.jsx'
+import { useSwipeTabs } from './lib/swipe.js'
+import TabBar from './components/TabBar.jsx'
 import ScreenSlider from './components/ScreenSlider.jsx'
 import { ClassSheet, FacultySheet, PaperSheet, SettingsSheet } from './components/sheets.jsx'
 import { NoticePopup, UpdatePopup } from './components/popups.jsx'
@@ -24,6 +25,7 @@ const TABS = [
   ['papers', 'Papers', 'book'],
   ['faculty', 'Faculty', 'people'],
 ]
+const TAB_IDS = TABS.map(([id]) => id)
 const RECHECK_AFTER = 60 * 60 * 1000
 const REFRESH_AFTER = 2 * 60 * 1000
 
@@ -91,6 +93,12 @@ export default function App() {
   const isDev = route.startsWith('developer')
   const tab = TABS.some(([id]) => id === route) ? route : isDev ? null : 'today'
   if (tab) lastTab.current = tab
+
+  const openTab = (id) => {
+    if (tab !== id) haptic()
+    go(id)
+  }
+  useSwipeTabs(TAB_IDS, section ? tab : null, openTab)
 
   // Screens slide from the side they sit on in the tab bar; developer screens
   // sit to the right of every tab.
@@ -197,25 +205,7 @@ export default function App() {
         </button>
       )}
 
-      {!isDev && (
-        <nav className="tabbar glass" aria-label="Sections" style={{ '--n': TABS.length, '--i': depth }}>
-          <span className="tabbar__thumb" aria-hidden="true" />
-          {TABS.map(([id, label, icon]) => (
-            <button
-              key={id}
-              className={tab === id ? 'is-on' : ''}
-              aria-current={tab === id ? 'page' : undefined}
-              onClick={() => {
-                if (tab !== id) haptic()
-                go(id)
-              }}
-            >
-              <Icon name={icon} />
-              <span>{label}</span>
-            </button>
-          ))}
-        </nav>
-      )}
+      {!isDev && <TabBar tabs={TABS} tab={tab} onPick={openTab} />}
 
       {sheet?.type === 'class' && (
         <ClassSheet

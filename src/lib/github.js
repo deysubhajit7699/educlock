@@ -11,7 +11,7 @@ const reason = (status) =>
   status === 401
     ? 'GitHub did not accept the key. It may be mistyped or expired. Remove it below and paste it again.'
     : status === 403 || status === 404
-      ? `This key cannot write to ${UPDATE_REPO}. It needs Contents: Read and write.`
+      ? `Your GitHub key is not allowed to write to ${UPDATE_REPO}. On GitHub, edit the key: give it access to that repo and set Contents to Read and write. The same key then works.`
       : status === 409 || status === 422
         ? 'The file changed at the same moment. Please try again.'
         : `GitHub answered with error ${status}.`

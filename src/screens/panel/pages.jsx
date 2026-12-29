@@ -1,9 +1,11 @@
 import { useState } from 'react'
-import { saveSection, useContent, webLink } from '../../lib/content.js'
+import { MAX_PERIODS, saveSection, useContent, webLink } from '../../lib/content.js'
+import { isoDate } from '../../data/holidays.js'
 import { getKey, putFile } from '../../lib/github.js'
 import { UPDATE_REPO } from '../../config.js'
 import { Field } from '../../components/form.jsx'
 import { NoticePopup } from '../../components/popups.jsx'
+import { useSecretCode } from '../../components/SecretCode.jsx'
 import ListEditor from './ListEditor.jsx'
 
 const uses = (content, key, code) => {
@@ -101,24 +103,65 @@ function FormCard({ title, fields, initial, onSave }) {
   )
 }
 
+const minutesOf = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3))
+const timeOf = (mins) => `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`
+
 export function Times() {
   const content = useContent()
+  const [status, setStatus] = useState({})
+  const count = content.periods.length
+  const lastEnd = content.periods[count - 1].end
+
+  // A new period follows the last one and is 50 minutes long, like the others.
+  function add() {
+    const start = minutesOf(lastEnd)
+    const end = Math.min(start + 50, 23 * 60 + 59)
+    if (count >= MAX_PERIODS || end <= start) return setStatus({ error: 'No room for another period.' })
+    saveSection('periods', [...content.periods, { start: lastEnd, end: timeOf(end) }])
+    setStatus({ ok: `Period ${count + 1} added. Set its times above, then add its classes in Weekly timetable.` })
+  }
+
+  function remove() {
+    const weekly = Object.values(content.routine).some((d) => [...d.A, ...d.B].some((b) => b.slots.includes(count)))
+    if (weekly) return setStatus({ error: `Period ${count} still has classes. Set them to Free period in Weekly timetable first.` })
+    const today = isoDate(new Date())
+    const dated = content.overrides.some((o) => o.date >= today && (o.cancelled ? [o.slot] : o.block.slots).includes(count))
+    if (dated) return setStatus({ error: `Period ${count} has a change for a date. Undo it in Today’s changes first.` })
+    saveSection('periods', content.periods.slice(0, -1))
+    setStatus({ ok: `Period ${count} removed.` })
+  }
   const fields = content.periods.flatMap((_, i) => [
     { key: `s${i}`, label: `Period ${i + 1} starts`, type: 'time' },
     { key: `e${i}`, label: `Period ${i + 1} ends`, type: 'time' },
   ])
   const initial = Object.fromEntries(content.periods.flatMap((p, i) => [[`s${i}`, p.start], [`e${i}`, p.end]]))
   return (
-    <FormCard
-      fields={fields}
-      initial={initial}
-      onSave={(v) => {
-        const next = content.periods.map((_, i) => ({ start: v[`s${i}`], end: v[`e${i}`] }))
-        if (next.some((p, i) => !p.start || !p.end || p.end <= p.start || (i > 0 && p.start < next[i - 1].end)))
-          return 'Each period must end after it starts, and not overlap the one before.'
-        saveSection('periods', next)
-      }}
-    />
+    <>
+      <FormCard
+        key={count}
+        fields={fields}
+        initial={initial}
+        onSave={(v) => {
+          const next = content.periods.map((_, i) => ({ start: v[`s${i}`], end: v[`e${i}`] }))
+          if (next.some((p, i) => !p.start || !p.end || p.end <= p.start || (i > 0 && p.start < next[i - 1].end)))
+            return 'Each period must end after it starts, and not overlap the one before.'
+          saveSection('periods', next)
+        }}
+      />
+      <div className="card form">
+        <h2>Number of periods: {count}</h2>
+        <button className="button button--outline" onClick={add} disabled={count >= MAX_PERIODS}>
+          Add period {count + 1}
+        </button>
+        {count > 1 && (
+          <button className="button button--plain button--danger" onClick={remove}>
+            Remove period {count}
+          </button>
+        )}
+        {status.error && <p className="form__error" role="alert">{status.error}</p>}
+        {status.ok && <p className="form__status">{status.ok}</p>}
+      </div>
+    </>
   )
 }
 
@@ -259,6 +302,7 @@ export function Announcement() {
   const [preview, setPreview] = useState(false)
   const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState({})
+  const secret = useSecretCode()
   const link = draft.link.trim()
   const wrongLink = link !== '' && !link.startsWith('https://')
   const ready = draft.title.trim() !== '' && !wrongLink && !busy
@@ -266,6 +310,11 @@ export function Announcement() {
   async function send(notice, done) {
     setBusy(true)
     setStatus({})
+    const problem = await secret.refuse()
+    if (problem) {
+      setBusy(false)
+      return setStatus({ error: problem })
+    }
     try {
       await putFile('notice.json', JSON.stringify(notice, null, 2))
       setStatus({ ok: done })
@@ -296,6 +345,7 @@ export function Announcement() {
       ))}
       {wrongLink && <p className="form__error">The link must start with https://</p>}
       <button className="button button--outline" onClick={() => setPreview(true)} disabled={!ready}>Preview</button>
+      {getKey() && secret.field}
       <button className="button" disabled={!ready || !getKey()} onClick={() => send(notice(), 'Sent. Students see it when they next open the app.')}>
         {busy ? 'Sending…' : 'Send to students'}
       </button>

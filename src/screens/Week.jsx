@@ -19,7 +19,7 @@ function weekLabel(dates) {
 function Grid({ section, dates, onOpen }) {
   return (
     <>
-      <div className="card grid">
+      <div className="card grid" style={{ gridTemplateRows: `26px repeat(${PERIODS.length}, 64px)` }}>
         {DAYS.map((d, col) => (
           <b key={d.key} className="grid__day" style={{ gridColumn: col + 2, gridRow: 1 }}>
             {d.key}
