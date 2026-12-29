@@ -1,0 +1,5 @@
+- New bottom bar: it shows the name of the tab you are on
+- The bar shrinks to a round button while you scroll down
+- Swipe left or right to move between tabs
+- Room for more classes in a day, including after 3 pm
+- Publishing now asks for the secret code
